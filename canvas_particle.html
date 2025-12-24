@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>Dynamic Canvas Background</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      overflow: hidden;   /* 스크롤 제거 */
+      background: #0f0f1a;
+    }
+    canvas {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="canvas"></canvas>
+
+  <script>
+    // 파티클 로직 흐름
+    // Particle 생성
+    //   → 위치 이동(update)
+    //   → 화면 처리
+    //   → 마우스 반응
+    //   → 그리기(draw)
+    //   → 반복 (requestAnimationFrame)
+  
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    // ctx = 그림 그리는 도구 (붓이라고 생각)
+
+    let w, h;
+    // 화면 크기에 맞게 canvas 사이즈 조정
+    function resize() {
+      w = canvas.width = window.innerWidth;
+      h = canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resize);
+    resize();   // 처음 실행 시 한 번 호출
+
+    // 마우스 위치 추적
+    const mouse = { x: null, y: null };
+    window.addEventListener("mousemove", e => {
+      mouse.x = e.x;
+      mouse.y = e.y;
+    });
+
+    // Particle 클래스 (점 하나의 설계도)
+    class Particle {
+      constructor() {
+        // 랜덤 위치
+        this.x = Math.random() * w;
+        this.y = Math.random() * h;
+        // 점 크기
+        this.radius = Math.random() * 3 + 1;
+        // 이동 속도 (아주 느리게)
+        this.speedX = (Math.random() - 0.5) * 0.5;
+        this.speedY = (Math.random() - 0.5) * 0.5;
+      }
+      // 점 그리기
+      draw() {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+      }
+      // 점 움직이기
+      update() {
+        this.x += this.speedX;
+        this.y += this.speedY;
+
+        // 화면 밖으로 나가면 반대편에서 다시 등장
+        if (this.x < 0) this.x = w;
+        if (this.x > w) this.x = 0;
+        if (this.y < 0) this.y = h;
+        if (this.y > h) this.y = 0;
+
+        // 마우스 반응 -> 마우스 근처에 오면 살짝 밀려나는 효과
+        if (mouse.x && mouse.y) {
+          const dx = this.x - mouse.x;
+          const dy = this.y - mouse.y;
+          // 두 점 사이 거리 공식 -> 충돌 판정에서도 계속 쓰임
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < 100) {
+            this.x += dx / 10;
+            this.y += dy / 10;
+          }
+        }
+
+        this.draw();  // 위치 계산 후 그리기
+      }
+    }
+
+    // 파티클 생성
+    const particles = [];
+    const PARTICLE_COUNT = 200;
+
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      particles.push(new Particle());
+    }
+    // 파티클 연결선
+    function connect() {
+      for (let a = 0; a < particles.length; a++) {
+        for (let b = a; b < particles.length; b++) {
+          const dx = particles[a].x - particles[b].x;
+          const dy = particles[a].y - particles[b].y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+
+          // 가까운 점끼리만 선 연결
+          if (dist < 120) {
+            ctx.strokeStyle = `rgba(255,255,255,${1 - dist / 120})`;
+            ctx.lineWidth = 0.5;
+            ctx.beginPath();
+            ctx.moveTo(particles[a].x, particles[a].y);
+            ctx.lineTo(particles[b].x, particles[b].y);
+            ctx.stroke();
+          }
+        }
+      }
+    }
+    // 애니메이션 루프
+    function animate() {
+      // 이전 프레임 지우기
+      ctx.clearRect(0, 0, w, h);
+      // 모든 파티클 업데이트
+      particles.forEach(p => p.update());
+      // 파티클 사이 선 그리기
+      connect();
+      // 다음 프레임 요청 (약 60fps)
+      requestAnimationFrame(animate);
+    }
+
+    animate();  // 시작!!!
+  </script>
+</body>
+</html>

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Document</title>
+  <style>
+    body{
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background-color: black;
+    }
+    canvas{
+      display: block;
+      position: absolute;
+      top:0; left:0;
+      width: 100vw;
+      height: 100vh;
+    }
+  </style>
+</head>
+<body>
+    <canvas></canvas>
+    <script>
+      const canvas = document.querySelector("canvas")
+      const ctx = canvas.getContext("2d")
+
+      canvas.width = window.innerWidth
+      canvas.height = window.innerHeight
+
+      function getPcolor(){
+          let r = Math.floor(Math.random()*105 ) + 150 // 150 ~255사이의 값
+          let g = Math.floor(Math.random()*105 ) + 150 // 150 ~255사이의 값
+          let b = Math.floor(Math.random()*105 ) + 150 // 150 ~255사이의 값
+          return `rgba(${r}, ${g}, ${b}, 0.5)`
+      }
+
+      class Bubble {
+            constructor(){
+              this.r = 80
+              this.x = Math.random() * canvas.width // 원 x 중심축
+              this.y = Math.random() * canvas.height // 원y 중심축
+              this.dx = (Math.random() - 0.5) * 3
+              this.dy = (Math.random() - 0.5) * 3
+              this.color = getPcolor()
+            }
+
+            draw(){
+                
+                let centerX = this.x
+                let centerY = this.y
+                let radius = this.r
+
+               let raG = ctx.createRadialGradient(
+                    centerX - 20, // radius * 0.2
+                    centerY - 20,
+                    radius * 0.1,
+                    centerX,
+                    centerY,
+                    radius  
+               )
+
+               raG.addColorStop(0, "white")
+               raG.addColorStop(0.2, "rgba(255,255,255,0.7)");
+               raG.addColorStop(0.8, this.color);
+               raG.addColorStop(1, "rgba(255,255,255,0.2)" );
+
+               ctx.beginPath()
+               ctx.arc(centerX,centerY, radius, 0, Math.PI * 2 )
+               ctx.fillStyle = raG
+               ctx.fill()
+
+               ctx.lineWidth = 0.7;
+               ctx.strokeStyle = "rgba(255, 255, 255, 0.5)"
+               ctx.stroke()
+            }
+
+            move(){
+                this.x += this.dx
+                this.y += this.dy
+
+                if( this.x + this.r > canvas.width || this.x - this.r < 0){
+                    this.dx *= -1
+                }
+                if( this.y + this.r > canvas.height || this.y - this.r < 0){
+                    this.dy *= -1
+                }
+            }
+      }
+
+      let bubbles = []
+      for( let i = 0; i<10; i++){
+         bubbles.push( new Bubble() );
+      }
+
+      function moveBubble(){
+          ctx.clearRect( 0, 0, canvas.width, canvas.height)
+          bubbles.forEach( ( item ) =>{
+                item.move()
+                item.draw()
+          });
+
+          requestAnimationFrame(moveBubble)
+      }
+       moveBubble()
+    </script>
+</body>
+</html>
